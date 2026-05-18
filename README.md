@@ -31,7 +31,7 @@ under `datasets/` (see [Add a dataset](#4-add-a-dataset)). Swap `yolo-gpu` for
 
 ```bash
 docker compose build yolo-cpu   # CPU only
-docker compose build yolo-gpu   # NVIDIA GPU (CUDA 12.4 + cuDNN)
+docker compose build yolo-gpu   # NVIDIA GPU (CUDA 12.6 + cuDNN)
 ```
 
 Use `yolo-cpu` or `yolo-gpu` consistently in the commands below.
