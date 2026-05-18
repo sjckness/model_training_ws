@@ -6,6 +6,21 @@ locally. CPU and GPU variants are included.
 
 ---
 
+## Quick start
+
+```bash
+git clone <repo-url> && cd model_training_ws
+docker compose build yolo-gpu
+cp configs/dataset.template.yaml configs/mydata.yaml
+docker compose run --rm yolo-gpu ./scripts/train.sh --data configs/mydata.yaml
+```
+
+Before the last command, edit `configs/mydata.yaml` and place your dataset
+under `datasets/` (see [Add a dataset](#4-add-a-dataset)). Swap `yolo-gpu` for
+`yolo-cpu` if you have no GPU.
+
+---
+
 ## 1. Requirements
 
 - Docker + the Docker Compose plugin (`docker compose`).
@@ -87,6 +102,62 @@ docker compose run --rm -p 6006:6006 yolo-cpu tensorboard --logdir runs --host 0
 
 Then open <http://localhost:6006>.
 
+## Monitoring with TensorBoard
+
+`scripts/tensorboard.sh` launches TensorBoard against `./runs/`, bound to
+`0.0.0.0:6006` so it is reachable from the host browser. Publish the port when
+running it:
+
+```bash
+docker compose run --rm -p 6006:6006 yolo-gpu ./scripts/tensorboard.sh
+```
+
+Then open <http://localhost:6006> in your browser. On Windows with Docker
+Desktop / WSL2, `localhost` is forwarded automatically — the same URL works in
+your Windows browser while the container runs.
+
+## Resume training
+
+If a run is interrupted, `scripts/resume.sh` finds the newest `last.pt`
+checkpoint under `./runs/`, prints the path it picked, and resumes from it:
+
+```bash
+docker compose run --rm yolo-gpu ./scripts/resume.sh
+```
+
+It exits with an error if no checkpoint is found.
+
+## Troubleshooting
+
+**Windows / WSL2**
+
+- Run the project from inside the WSL2 filesystem (e.g. `~/projects/...`), not
+  a `/mnt/c/...` path — bind mounts on `/mnt/c` are slow and can break file
+  permissions.
+- GPU training needs an up-to-date NVIDIA driver on Windows plus the NVIDIA
+  Container Toolkit; WSL2 exposes the GPU through it. Verify with
+  `docker compose run --rm yolo-gpu nvidia-smi`.
+- If TensorBoard is unreachable, confirm you passed `-p 6006:6006` and that no
+  other process holds port 6006.
+- Bind-mounted files are owned by UID 1000 inside the container (`trainer`);
+  matching your host user UID 1000 keeps `runs/` writable from both sides.
+
+**Low VRAM (out-of-memory errors)**
+
+- Lower the batch size: `--batch 8` or `--batch 4`.
+- Reduce image size: `--imgsz 416` (default is 640).
+- Train with mixed precision to cut memory use — append `amp=True` to the
+  `yolo` command in `scripts/train.sh` (Ultralytics enables AMP by default;
+  keep it on for low-VRAM GPUs).
+- Prefer a smaller model variant, e.g. `yolo26n.pt` over `yolo26s/m`.
+
+Example low-VRAM run:
+
+```bash
+docker compose run --rm yolo-gpu ./scripts/train.sh \
+  --data configs/mydata.yaml --batch 4 --imgsz 416
+```
+
 ---
 
 ## Folder layout
@@ -96,5 +167,7 @@ configs/    dataset config files (.yaml)
 datasets/   your datasets        (you add these)
 models/     your model weights   (you add these)
 runs/       training outputs     (created automatically)
-scripts/    train.sh launcher
+scripts/    train.sh        training launcher
+            resume.sh       resume an interrupted run
+            tensorboard.sh  launch TensorBoard
 ```
