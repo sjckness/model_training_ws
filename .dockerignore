@@ -1,0 +1,7 @@
+runs/
+datasets/
+models/
+.git/
+.env
+__pycache__/
+*.pyc

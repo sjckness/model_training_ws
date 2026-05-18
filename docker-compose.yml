@@ -1,0 +1,37 @@
+services:
+  yolo-cpu:
+    build:
+      context: .
+      dockerfile: Dockerfile.cpu
+    image: yolo-train:cpu
+    working_dir: /workspace
+    volumes:
+      - ./:/workspace
+      - ./datasets:/workspace/datasets
+      - ./models:/workspace/models
+      - ./configs:/workspace/configs
+      - ./runs:/workspace/runs
+    stdin_open: true
+    tty: true
+
+  yolo-gpu:
+    build:
+      context: .
+      dockerfile: Dockerfile.gpu
+    image: yolo-train:gpu
+    working_dir: /workspace
+    volumes:
+      - ./:/workspace
+      - ./datasets:/workspace/datasets
+      - ./models:/workspace/models
+      - ./configs:/workspace/configs
+      - ./runs:/workspace/runs
+    stdin_open: true
+    tty: true
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
